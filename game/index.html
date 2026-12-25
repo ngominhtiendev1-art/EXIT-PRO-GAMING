@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><title>Ngoc Rong Online</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07152a;color:#fff;font-family:system-ui}canvas{display:block;width:100%;height:100%;touch-action:none}#hud{position:fixed;left:12px;top:10px;width:min(250px,55vw);font-size:12px;text-shadow:0 2px 3px #000;pointer-events:none}.bar{height:9px;background:#26384a;border:1px solid #9bb0c7;border-radius:9px;overflow:hidden;margin:3px 0 6px}.fill{height:100%;width:100%}#hp{background:#ff465f}#ki{background:#35b8ff}#xp{background:#ffd34e}#stats{font-weight:700}#controls{position:fixed;inset:auto 0 14px;display:flex;justify-content:space-between;align-items:end;padding:0 18px;pointer-events:none}.cluster{display:flex;gap:10px;pointer-events:auto}.ctrl{width:58px;height:58px;border-radius:50%;border:2px solid #cde7ff88;background:#102d50bb;color:white;font-size:21px;font-weight:800;touch-action:none;box-shadow:0 3px 12px #0008}.ctrl:active{background:#1678b8}#hint{position:fixed;bottom:4px;left:50%;transform:translateX(-50%);font-size:10px;color:#d8eaff99;white-space:nowrap}
+</style></head><body><canvas id="game"></canvas><div id="hud"><div id="stats">CẤP 1 · Võ sĩ tập sự</div><div class="bar"><div id="hp" class="fill"></div></div><div class="bar"><div id="ki" class="fill"></div></div><div class="bar"><div id="xp" class="fill"></div></div><div id="zone">🌴 Thung lũng khởi đầu</div></div>
+<div id="controls"><div class="cluster"><button class="ctrl" data-k="left">◀</button><button class="ctrl" data-k="right">▶</button></div><div class="cluster"><button class="ctrl" data-k="hit">✦</button><button class="ctrl" data-k="jump">⬆</button><button class="ctrl" data-k="ki">●</button></div></div><div id="hint">Di chuyển · Nhảy · Đấm · Chưởng KI</div>
+<script>
+(()=>{const c=document.getElementById('game'),ctx=c.getContext('2d');let W=0,H=0,dpr=1,ground=0,camera=0,frame=0;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ground=H*.78}addEventListener('resize',resize);resize();
+const keys={left:false,right:false,hit:false,jump:false,ki:false};const p={x:180,y:0,vx:0,vy:0,face:1,hp:100,ki:100,xp:0,lv:1,on:false,attack:0,shoot:0};p.y=ground-54;
+let mobs=[{x:540,hp:45,max:45,alive:true},{x:850,hp:45,max:45,alive:true},{x:1120,hp:60,max:60,alive:true}],orbs=[];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function rounded(x,y,w,h,r,col){ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function drawBg(){let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#72c9ed');g.addColorStop(.7,'#d3edcf');g.addColorStop(1,'#f6d79b');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+for(let i=0;i<7;i++){let x=((i*240-camera*.22)%(W+260)+W+260)%(W+260)-100;ctx.fillStyle=i%2?'#72a98b':'#91bd91';ctx.beginPath();ctx.moveTo(x-130,ground);ctx.lineTo(x,ground-150-(i%3)*30);ctx.lineTo(x+140,ground);ctx.fill()}
+ctx.fillStyle='#4b9a54';ctx.fillRect(0,ground,W,H-ground);ctx.fillStyle='#7acb5e';ctx.fillRect(0,ground,W,9);
+for(let i=0;i<14;i++){let x=((i*155-camera*.7)%(W+160)+W+160)%(W+160)-50;ctx.fillStyle='#72502e';ctx.fillRect(x,ground-45,8,45);ctx.fillStyle='#238b50';ctx.beginPath();ctx.arc(x+4,ground-48,25,0,Math.PI*2);ctx.fill()}
+}
+function hero(x,y){ctx.save();ctx.translate(x,y);ctx.scale(p.face,1); // shadow
+ctx.fillStyle='#1e442b66';ctx.beginPath();ctx.ellipse(0,53,23,6,0,0,7);ctx.fill();
+rounded(-13,4,11,24,4,'#f0c39a');rounded(3,4,11,24,4,'#f0c39a');rounded(-15,25,14,7,3,'#243d75');rounded(2,25,14,7,3,'#243d75');
+rounded(-17,-22,34,30,8,'#df263e');rounded(-18,-9,36,7,3,'#f7d33b');rounded(-12,-18,24,8,4,'#f5bd8b');
+rounded(-13,-45,26,25,9,'#f1bd91');rounded(-15,-49,30,10,5,'#182a42');ctx.fillStyle='#182a42';ctx.beginPath();ctx.moveTo(-14,-43);ctx.lineTo(-25,-53);ctx.lineTo(-5,-49);ctx.lineTo(4,-58);ctx.lineTo(7,-47);ctx.lineTo(17,-52);ctx.lineTo(13,-38);ctx.fill();
+ctx.fillStyle='#172b42';ctx.fillRect(3,-35,5,3);ctx.fillRect(-8,-35,4,3);
+if(p.attack>0){rounded(14,-19,28,9,4,'#f1bd91');ctx.fillStyle='#ffe17a';ctx.beginPath();ctx.arc(44,-15,8,0,7);ctx.fill()}
+else rounded(12,-20,12,22,5,'#f1bd91');
+ctx.restore()}
+function monster(m){let x=m.x-camera,y=ground-38;if(!m.alive)return;ctx.save();ctx.translate(x,y);ctx.fillStyle='#8c3bba';ctx.beginPath();ctx.ellipse(0,0,23,27,0,0,7);ctx.fill();ctx.fillStyle='#d9a0ff';ctx.fillRect(-12,-12,7,5);ctx.fillRect(5,-12,7,5);ctx.fillStyle='#fff';ctx.fillRect(-10,-10,3,3);ctx.fillRect(7,-10,3,3);ctx.fillStyle='#4b276e';ctx.fillRect(-17,19,12,13);ctx.fillRect(5,19,12,13);rounded(-20,-42,40,5,3,'#26384a');rounded(-20,-42,40*m.hp/m.max,5,3,'#ff5267');ctx.restore()}
+function update(){frame++;let move=(keys.right?1:0)-(keys.left?1:0);p.vx=move*3.5;if(move)p.face=move;p.x+=p.vx;p.x=clamp(p.x,30,2200);if(keys.jump&&p.on){p.vy=-10;p.on=false}p.vy+=.48;p.y+=p.vy;if(p.y>=ground-54){p.y=ground-54;p.vy=0;p.on=true}
+if(keys.hit&&p.attack<=0){p.attack=13;let m=mobs.find(m=>m.alive&&Math.abs(m.x-p.x)<75);if(m){m.hp-=18;if(m.hp<=0){m.alive=false;p.xp+=25;if(p.xp>=100){p.xp-=100;p.lv++}}}}
+if(keys.ki&&p.shoot<=0&&p.ki>=15){p.ki-=15;p.shoot=24;orbs.push({x:p.x+p.face*25,y:p.y-28,vx:p.face*8})}
+if(p.attack>0)p.attack--;if(p.shoot>0)p.shoot--;p.ki=Math.min(100,p.ki+.08);
+orbs.forEach(o=>{o.x+=o.vx;let m=mobs.find(m=>m.alive&&Math.abs(m.x-o.x)<25&&Math.abs((ground-38)-o.y)<45);if(m){m.hp-=30;o.dead=true;if(m.hp<=0){m.alive=false;p.xp+=25}}});orbs=orbs.filter(o=>!o.dead&&o.x>0&&o.x<2500);
+mobs.forEach(m=>{if(m.alive&&Math.abs(m.x-p.x)<28&&frame%60===0)p.hp=Math.max(0,p.hp-4)});
+camera=clamp(p.x-W*.36,0,2200-W);document.getElementById('hp').style.width=p.hp+'%';document.getElementById('ki').style.width=p.ki+'%';document.getElementById('xp').style.width=(p.xp)+'%';document.getElementById('stats').textContent='CẤP '+p.lv+' · Võ sĩ tập sự';}
+function render(){ctx.clearRect(0,0,W,H);drawBg();mobs.forEach(monster);orbs.forEach(o=>{ctx.fillStyle='#fff2a1';ctx.shadowColor='#fff000';ctx.shadowBlur=18;ctx.beginPath();ctx.arc(o.x-camera,o.y,9,0,7);ctx.fill();ctx.shadowBlur=0});hero(p.x-camera,p.y);requestAnimationFrame(loop)}
+function loop(){update();render()}loop();
+document.querySelectorAll('.ctrl').forEach(b=>{let k=b.dataset.k;const on=e=>{e.preventDefault();keys[k]=true},off=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,off))});
+addEventListener('keydown',e=>{let map={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'jump',w:'jump',j:'hit',k:'ki'};if(map[e.key])keys[map[e.key]]=true});addEventListener('keyup',e=>{let map={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'jump',w:'jump',j:'hit',k:'ki'};if(map[e.key])keys[map[e.key]]=false});
+})();
+</script></body></html>
